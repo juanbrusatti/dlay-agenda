@@ -25,6 +25,7 @@ async function llamar(
   | "platform_set_month_amount"
   | "platform_nudge"
   | "platform_pago_suscripcion"
+  | "platform_deshacer_pago"
   | "platform_set_tema",
   args: Record<string, unknown>,
   exito: string,
@@ -205,6 +206,15 @@ export async function registrarPagoSuscripcion(
   const crudo = String(formData.get("monto") ?? "").replace(/[^\d]/g, "");
   if (crudo === "") return { error: "Poné el importe. Cero es un mes regalado." };
 
+  // A Mercado Pago payment came in a few days ago: those register themselves,
+  // so a manual one on top only goes through when it is confirmed as another.
+  if (formData.get("hay_mp_reciente") === "1" && formData.get("es_otro") !== "on") {
+    return {
+      error:
+        "Ese pago ya entró solo por Mercado Pago. Si es otro distinto (transferencia o efectivo), marcá la casilla.",
+    };
+  }
+
   return llamar(
     "platform_pago_suscripcion",
     {
@@ -213,6 +223,18 @@ export async function registrarPagoSuscripcion(
       p_nota: String(formData.get("nota") ?? "").trim() || null,
     },
     "Pago registrado: la cuenta quedó cubierta 30 días más.",
+  );
+}
+
+/**
+ * Undoes a manual payment loaded by mistake. The database only allows it for
+ * the account's latest payment, and only if it was manual.
+ */
+export async function deshacerPagoSuscripcion(pagoId: string): Promise<PlataformaState> {
+  return llamar(
+    "platform_deshacer_pago",
+    { p_pago: pagoId },
+    "Pago deshecho: la cuenta volvió a la fecha que cubren los otros pagos.",
   );
 }
 

@@ -2,7 +2,7 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 import type { Cartel, Cuenta, NegocioPlataforma } from "@/lib/cuenta";
-import type { Suscripcion } from "@/lib/suscripcion";
+import type { Suscripcion, UltimoPago } from "@/lib/suscripcion";
 
 /**
  * Lo que Dlay le cobra a cada negocio.
@@ -73,7 +73,7 @@ export async function getSuscripciones(): Promise<
     tenant_id: string;
     nombre: string;
     creado: string;
-    ultimo_pago: { fecha: string; pagado_cents: number } | null;
+    ultimo_pago: UltimoPago | null;
   }> | null
 > {
   const supabase = await createClient();

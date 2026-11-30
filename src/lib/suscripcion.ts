@@ -20,6 +20,26 @@ export type PagoSuscripcion = {
   origen: "manual" | "mercadopago";
 };
 
+/** The account's latest payment, as the platform panel sees it. */
+export type UltimoPago = {
+  id: string;
+  fecha: string;
+  pagado_cents: number;
+  origen: "manual" | "mercadopago";
+  nota: string | null;
+  cubre_desde: string;
+  cubre_hasta: string;
+};
+
+/** How many days back a Mercado Pago payment makes a manual one look like a duplicate. */
+export const DIAS_PAGO_RECIENTE = 7;
+
+/** True when the latest payment came in by Mercado Pago in the last few days. */
+export function mpReciente(p: UltimoPago | null | undefined, ahora = Date.now()): boolean {
+  if (!p || p.origen !== "mercadopago") return false;
+  return ahora - new Date(p.fecha).getTime() < DIAS_PAGO_RECIENTE * 86_400_000;
+}
+
 export type Suscripcion = {
   plan: "suscripcion" | "acuerdo";
   estado: EstadoSuscripcion;

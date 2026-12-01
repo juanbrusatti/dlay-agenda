@@ -77,8 +77,8 @@ export default async function InicioPage({
           </p>
           {membership.tenant.tema === "fiestas" && (
             <p
-              className="mt-1 font-hand text-[24px] leading-none"
-              style={{ color: "var(--fiesta-rojo)" }}
+              className="mt-1.5 font-hand leading-none"
+              style={{ color: "var(--fiesta-rojo)", fontSize: 34 }}
             >
               ¡Felices fiestas!
             </p>

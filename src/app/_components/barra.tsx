@@ -47,7 +47,7 @@ export async function Barra({ tenantName }: { tenantName: string }) {
           </span>
           {/* On narrow screens the tree lives here; on wide ones, in the margin. */}
           {membership?.tenant.tema === "fiestas" && (
-            <Arbolito className="fiestas-arbol-barra" />
+            <Arbolito className="fiestas-arbol-barra" simple />
           )}
         </Link>
 

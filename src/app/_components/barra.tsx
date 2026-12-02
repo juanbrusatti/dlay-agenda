@@ -9,6 +9,7 @@ import { META_VISIBLE } from "@/lib/canal-whatsapp";
 import { NavLink } from "./nav-link";
 import { GorroFiestas } from "./fiestas/gorro";
 import { Arbolito } from "./fiestas/arbolito";
+import { BolitasNavidad } from "./fiestas/bolitas";
 
 /**
  * Barra superior en píldora flotante. Los módulos se van sumando acá a medida
@@ -29,6 +30,8 @@ export async function Barra({ tenantName }: { tenantName: string }) {
 
   return (
     <header className="sticky top-3 z-20 mx-auto w-full max-w-4xl px-4">
+      {/* Hanging from the bottom edge of the bar, behind it. */}
+      {membership?.tenant.tema === "fiestas" && <BolitasNavidad />}
       {/* En el teléfono y la tablet son dos renglones: arriba el negocio, la ayuda y
           salir; abajo las secciones, de borde a borde y deslizables. En una
           sola fila no entraban y el logo terminaba encima de «Inicio». */}

@@ -63,7 +63,7 @@ const CSS = `
 /* The tree: in the bottom-right margin on wide screens, behind the cards;
    in the bar, next to the business name, where there is no margin. */
 .fiestas-arbol {
-  position: fixed; right: 28px; bottom: 18px; z-index: -1; width: 86px; pointer-events: none;
+  position: fixed; right: 28px; bottom: 18px; z-index: -1; width: 96px; pointer-events: none;
   display: none;
 }
 .fiestas-arbol-barra { display: inline-block; width: 15px; height: 20px; flex-shrink: 0; }
@@ -75,9 +75,11 @@ const CSS = `
 .fiestas-luz-2 { animation-delay: -0.9s; }
 .fiestas-luz-3 { animation-delay: -1.8s; }
 @keyframes fiestas-titilar { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+.fiestas-halo { animation: fiestas-brillar 3.6s ease-in-out infinite; }
+@keyframes fiestas-brillar { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .fiestas-nieve, .fiestas-noel, .fiestas-trineo { display: none; }
-  .fiestas-luz { animation: none; }
+  .fiestas-luz, .fiestas-halo { animation: none; }
 }
 @media print {
   .fiestas-nieve, .fiestas-noel, .fiestas-trineo, .fiestas-arbol { display: none; }

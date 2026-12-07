@@ -42,9 +42,32 @@ const logger = pino({ level: process.env.LOG_LEVEL ?? "warn" });
 /** WhatsApp corta el QR sólo después de varias vueltas; esto le pone techo. */
 const MAX_QR = 6;
 
+/**
+ * Shown on the panel while a linked number is cut off and the server keeps
+ * trying to bring it back. The status stays «connected» on purpose: the
+ * dispatcher picks the channel from it, and flipping it would send the
+ * reminders down a channel the business doesn't have. The message is what
+ * tells the truth (and what the database turns into a notification).
+ */
+export const MENSAJE_CORTE =
+  "Se cortó la conexión con WhatsApp. La estamos recuperando sola; los recordatorios salen apenas vuelva.";
+
+/** How long a cut can last before the panel and the team are told. */
+const AVISAR_CORTE_MS = 3 * 60_000;
+
+/** Every how often the server compares the table with what it has open. */
+const REVISAR_MS = 5 * 60_000;
+
+/** Longest wait between two reconnection attempts. */
+const ESPERA_MAXIMA_MS = 5 * 60_000;
+
 export class Sessions {
   private entries = new Map<string, Entry>();
   private qrCount = new Map<string, number>();
+  /** Reconnections already scheduled, so two paths never start the same one. */
+  private reintentos = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Since when each linked number has been cut off. */
+  private caidaDesde = new Map<string, number>();
 
   constructor(private supabase: SupabaseClient) {}
 
@@ -58,9 +81,10 @@ export class Sessions {
     for (const row of data ?? []) {
       if (row.status === "connected") {
         // Que un negocio con problemas no deje sin levantar a los demás.
-        await this.start(row.tenant_id).catch((e) =>
-          logger.error({ e, tenantId: row.tenant_id }, "no se pudo restaurar"),
-        );
+        await this.start(row.tenant_id).catch((e) => {
+          logger.error({ e, tenantId: row.tenant_id }, "no se pudo restaurar");
+          this.reintentar(row.tenant_id, 1);
+        });
       } else if (row.status === "connecting") {
         // Se reinició con un QR en pantalla: ese QR ya no sirve.
         await this.update(row.tenant_id, {
@@ -75,6 +99,60 @@ export class Sessions {
   isConnected(tenantId: string) {
     const entry = this.entries.get(tenantId);
     return Boolean(entry?.socket.user && entry.paired);
+  }
+
+  /**
+   * Every few minutes: whatever the table says is linked must be open here.
+   * Brings back a number that fell through every retry (the server went to
+   * sleep, an attempt threw), and tells the panel about long cuts. One small
+   * read every five minutes: well inside the free plans.
+   */
+  vigilar() {
+    const revisar = async () => {
+      const { data, error } = await this.supabase
+        .from("baileys_sessions")
+        .select("tenant_id, status, error_message")
+        .eq("status", "connected");
+      if (error) {
+        logger.error({ error }, "no se pudo revisar las sesiones");
+        return;
+      }
+      for (const row of data ?? []) {
+        const tenantId = row.tenant_id as string;
+        if (this.isConnected(tenantId)) continue;
+        if (!this.caidaDesde.has(tenantId)) this.caidaDesde.set(tenantId, Date.now());
+        await this.avisarSiSigueCortado(tenantId, row.error_message as string | null);
+        // Not open and nothing on its way: start it now.
+        if (!this.entries.has(tenantId) && !this.reintentos.has(tenantId)) {
+          this.reintentar(tenantId, 1, 0);
+        }
+      }
+    };
+    setInterval(() => {
+      revisar().catch((e) => logger.error({ e }, "falló la revisión de sesiones"));
+    }, REVISAR_MS);
+  }
+
+  /** Schedules one reconnection, with a growing wait, and never gives up. */
+  private reintentar(tenantId: string, intento: number, espera?: number) {
+    if (this.reintentos.has(tenantId)) return;
+    const wait = espera ?? Math.min(ESPERA_MAXIMA_MS, 2_000 * 2 ** Math.min(intento, 8));
+    const t = setTimeout(() => {
+      this.reintentos.delete(tenantId);
+      this.start(tenantId, intento).catch((e) => {
+        logger.error({ e, tenantId }, "no se pudo reconectar");
+        this.reintentar(tenantId, intento + 1);
+      });
+    }, wait);
+    this.reintentos.set(tenantId, t);
+  }
+
+  /** After a few minutes cut off, the panel shows it (and the team is notified). */
+  private async avisarSiSigueCortado(tenantId: string, mensajeActual: string | null) {
+    const desde = this.caidaDesde.get(tenantId);
+    if (!desde || Date.now() - desde < AVISAR_CORTE_MS) return;
+    if (mensajeActual === MENSAJE_CORTE) return;
+    await this.update(tenantId, { error_message: MENSAJE_CORTE });
   }
 
   /** Empieza de cero: borra lo anterior y deja que llegue un QR nuevo. */
@@ -102,6 +180,7 @@ export class Sessions {
   }
 
   async unlink(tenantId: string) {
+    this.cancelarReintento(tenantId);
     const entry = this.entries.get(tenantId);
     if (entry) {
       entry.closing = true;
@@ -128,6 +207,15 @@ export class Sessions {
   ): Promise<{ ok: boolean; messageId?: string; error?: string; permanent?: boolean }> {
     const entry = this.entries.get(tenantId);
     if (!entry || !this.isConnected(tenantId)) {
+      // Linked but not open here: try to bring it back now, not in five minutes.
+      if (!entry && !this.reintentos.has(tenantId)) {
+        const { data } = await this.supabase
+          .from("baileys_sessions")
+          .select("status")
+          .eq("tenant_id", tenantId)
+          .maybeSingle();
+        if (data?.status === "connected") this.reintentar(tenantId, 1, 0);
+      }
       return { ok: false, error: "El WhatsApp del negocio no está conectado." };
     }
 
@@ -152,6 +240,7 @@ export class Sessions {
   }
 
   private async stop(tenantId: string) {
+    this.cancelarReintento(tenantId);
     const entry = this.entries.get(tenantId);
     if (!entry) return;
     entry.closing = true;
@@ -229,6 +318,7 @@ export class Sessions {
         entry.recienVinculado = false;
         entry.retries = 0;
         this.qrCount.delete(tenantId);
+        this.caidaDesde.delete(tenantId);
         await this.update(tenantId, {
           status: "connected",
           qr_code: null,
@@ -282,14 +372,22 @@ export class Sessions {
         // normal. Cualquier otro corte, se reintenta con espera creciente.
         const reinicio = code === DisconnectReason.restartRequired;
         const next = reinicio ? 0 : entry.retries + 1;
-        const wait = next === 0 ? 0 : Math.min(60_000, 2_000 * 2 ** Math.min(next, 5));
+        if (!reinicio && !this.caidaDesde.has(tenantId)) this.caidaDesde.set(tenantId, Date.now());
         // Si el reinicio llega antes de haber abierto nunca, es el del escaneo.
         const vieneDeEscaneo = reinicio && (!entry.paired || entry.recienVinculado);
-        setTimeout(() => {
-          this.start(tenantId, next, vieneDeEscaneo).catch((e) =>
-            logger.error({ e, tenantId }, "no se pudo reconectar"),
-          );
-        }, wait);
+        if (vieneDeEscaneo) {
+          setTimeout(() => {
+            this.start(tenantId, 0, true).catch((e) => {
+              logger.error({ e, tenantId }, "no se pudo reconectar");
+              this.reintentar(tenantId, 1);
+            });
+          }, 0);
+        } else {
+          // Before, an attempt that threw (the database didn't answer, the
+          // network blinked) was logged and never tried again, while the panel
+          // kept saying «Conectado». Now it keeps trying, with a growing wait.
+          this.reintentar(tenantId, next, next === 0 ? 0 : undefined);
+        }
       }
     });
   }
@@ -337,6 +435,13 @@ export class Sessions {
     } catch (e) {
       logger.error({ e, tenantId }, "no se pudo avisar la caída");
     }
+  }
+
+  private cancelarReintento(tenantId: string) {
+    const t = this.reintentos.get(tenantId);
+    if (t) clearTimeout(t);
+    this.reintentos.delete(tenantId);
+    this.caidaDesde.delete(tenantId);
   }
 
   private async update(tenantId: string, fields: Record<string, unknown>) {

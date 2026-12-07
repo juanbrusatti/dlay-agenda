@@ -99,6 +99,8 @@ const port = Number(process.env.PORT ?? 8080);
 server.listen(port, async () => {
   console.log(`WhatsApp de Dlay escuchando en el puerto ${port}`);
   await sessions.restore().catch((e) => console.error("No se pudieron restaurar las sesiones", e));
+  // From then on, every few minutes, whatever is linked must be open.
+  sessions.vigilar();
 });
 
 // Los planes gratis que se duermen sin tráfico (Render) se despiertan solos

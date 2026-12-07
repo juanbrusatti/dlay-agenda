@@ -82,14 +82,21 @@ export default async function PlataformaWhatsappPage() {
                 </div>
                 <span
                   className={`text-[13px] font-medium ${
-                    s.status === "connected" ? "text-accent-text" : s.status === "connecting" ? "text-muted" : "text-danger"
+                    s.status === "connected" && !s.error_message
+                      ? "text-accent-text"
+                      : s.status === "connected" || s.status === "connecting"
+                        ? "text-warn"
+                        : "text-danger"
                   }`}
                 >
-                  {ESTADO[s.status]}
+                  {s.status === "connected" && s.error_message ? "Reconectando" : ESTADO[s.status]}
                 </span>
               </div>
-              {s.error_message && s.status !== "connected" && (
-                <p className="text-[13px] text-danger">{s.error_message}</p>
+              {/* Connected with a message: the line is cut and coming back. */}
+              {s.error_message && (
+                <p className={`text-[13px] ${s.status === "connected" ? "text-warn" : "text-danger"}`}>
+                  {s.error_message}
+                </p>
               )}
               <dl className="grid gap-1 border-t-[1.5px] border-line pt-2 text-[12.5px]">
                 <div className="flex justify-between gap-3">

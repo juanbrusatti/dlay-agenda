@@ -227,8 +227,10 @@ function FichaNegocio({
   const wa = n.whatsapp;
   const waTexto = !wa
     ? "Sin vincular"
-    : wa.status === "connected"
-      ? `Conectado desde ${fecha(wa.vinculado)}`
+    : wa.status === "connected" && wa.error
+      ? wa.error
+      : wa.status === "connected"
+        ? `Conectado desde ${fecha(wa.vinculado)}`
       : wa.status === "connecting"
         ? "Esperando que escaneen el código"
         : (wa.error ?? "Desconectado");
@@ -266,7 +268,7 @@ function FichaNegocio({
             <span className="block text-muted">{fecha(n.ultimo_ingreso_equipo)}</span>
           </Dato>
           <Dato titulo="WhatsApp">
-            <span className={wa?.status === "connected" ? "" : "text-warn"}>{waTexto}</span>
+            <span className={wa?.status === "connected" && !wa.error ? "" : "text-warn"}>{waTexto}</span>
             {wa?.numero && <span className="block text-muted">{wa.numero}</span>}
           </Dato>
           <Dato titulo="Uso">

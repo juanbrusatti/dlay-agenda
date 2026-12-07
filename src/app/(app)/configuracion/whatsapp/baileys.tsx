@@ -99,7 +99,9 @@ export function BaileysLink() {
       <>
       <Card accent>
         <CardBody className="grid gap-3">
-          <CardTitle>WhatsApp conectado con QR</CardTitle>
+          <CardTitle>
+            {estado.errorMessage ? "WhatsApp reconectándose" : "WhatsApp conectado con QR"}
+          </CardTitle>
           <p className="text-[13.5px] leading-relaxed opacity-90">
             Los recordatorios salen desde tu número, sin costo por mensaje. El
             teléfono tiene que conectarse a internet al menos una vez cada dos
@@ -122,6 +124,12 @@ export function BaileysLink() {
               </div>
             )}
           </dl>
+          {/* Linked, but the server lost the line for a while and is bringing it back. */}
+          {estado.errorMessage && (
+            <p role="status" className="rounded-[12px] bg-white/15 px-3 py-2 text-[13px]">
+              {estado.errorMessage}
+            </p>
+          )}
           {error && <p className="text-[13px]">{error}</p>}
           {confirmar ? (
             <div className="mt-1 flex flex-wrap gap-2">

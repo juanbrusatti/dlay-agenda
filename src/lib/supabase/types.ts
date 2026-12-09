@@ -961,6 +961,24 @@ export type Database = {
           },
         ]
       }
+      clics_portada: {
+        Row: {
+          boton: string
+          clics: number
+          dia: string
+        }
+        Insert: {
+          boton: string
+          clics?: number
+          dia: string
+        }
+        Update: {
+          boton?: string
+          clics?: number
+          dia?: string
+        }
+        Relationships: []
+      }
       client_notes: {
         Row: {
           author_id: string | null
@@ -1158,6 +1176,105 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "clients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_calendar: {
+        Row: {
+          calendar_id: string | null
+          connected_at: string
+          connected_by: string | null
+          error_message: string | null
+          google_email: string | null
+          refresh_token: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        Insert: {
+          calendar_id?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          error_message?: string | null
+          google_email?: string | null
+          refresh_token: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          calendar_id?: string | null
+          connected_at?: string
+          connected_by?: string | null
+          error_message?: string | null
+          google_email?: string | null
+          refresh_token?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_calendar_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_calendar_sync: {
+        Row: {
+          appointment_id: string
+          attempts: number
+          claimed_at: string | null
+          claimed_until: string | null
+          last_error: string | null
+          next_try_at: string
+          queued_at: string
+          tenant_id: string
+        }
+        Insert: {
+          appointment_id: string
+          attempts?: number
+          claimed_at?: string | null
+          claimed_until?: string | null
+          last_error?: string | null
+          next_try_at?: string
+          queued_at?: string
+          tenant_id: string
+        }
+        Update: {
+          appointment_id?: string
+          attempts?: number
+          claimed_at?: string | null
+          claimed_until?: string | null
+          last_error?: string | null
+          next_try_at?: string
+          queued_at?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_sync_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "google_calendar_sync_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1563,8 +1680,8 @@ export type Database = {
           created_at: string
           full_name: string | null
           guide_seen_at: string | null
-          novedades_vistas: string | null
           id: string
+          novedades_vistas: string | null
           updated_at: string
         }
         Insert: {
@@ -1572,8 +1689,8 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           guide_seen_at?: string | null
-          novedades_vistas?: string | null
           id: string
+          novedades_vistas?: string | null
           updated_at?: string
         }
         Update: {
@@ -1581,8 +1698,8 @@ export type Database = {
           created_at?: string
           full_name?: string | null
           guide_seen_at?: string | null
-          novedades_vistas?: string | null
           id?: string
+          novedades_vistas?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -2033,13 +2150,13 @@ export type Database = {
           created_at: string
           currency: string
           id: string
-          logo_path: string | null
           locale: string
+          logo_path: string | null
           name: string
           rubro: string
           slug: string
-          tema: string | null
           status: string
+          tema: string | null
           timezone: string
           updated_at: string
         }
@@ -2047,13 +2164,13 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
-          logo_path?: string | null
           locale?: string
+          logo_path?: string | null
           name: string
           rubro?: string
           slug: string
-          tema?: string | null
           status?: string
+          tema?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -2061,15 +2178,33 @@ export type Database = {
           created_at?: string
           currency?: string
           id?: string
-          logo_path?: string | null
           locale?: string
+          logo_path?: string | null
           name?: string
           rubro?: string
           slug?: string
-          tema?: string | null
           status?: string
+          tema?: string | null
           timezone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      visitas_portada: {
+        Row: {
+          dia: string
+          ruta: string
+          visitas: number
+        }
+        Insert: {
+          dia: string
+          ruta: string
+          visitas?: number
+        }
+        Update: {
+          dia?: string
+          ruta?: string
+          visitas?: number
         }
         Relationships: []
       }
@@ -2471,6 +2606,27 @@ export type Database = {
         Args: { p_movement: string; p_reason?: string }
         Returns: string
       }
+      cerrar_dia: {
+        Args: {
+          p_cobrar: string[]
+          p_faltaron: string[]
+          p_metodo?: Database["public"]["Enums"]["payment_method"]
+          p_vinieron: string[]
+        }
+        Returns: Json
+      }
+      clientes_para_recuperar: {
+        Args: { p_dias?: number; p_tenant: string }
+        Returns: {
+          first_name: string
+          id: string
+          last_name: string
+          phone_e164: string
+          ultima_visita: string
+          ultimo_servicio: string
+          visitas: number
+        }[]
+      }
       count_phone_duplicates: { Args: { p_client: string }; Returns: number }
       create_tenant: {
         Args: { p_name: string; p_slug: string }
@@ -2479,9 +2635,12 @@ export type Database = {
           currency: string
           id: string
           locale: string
+          logo_path: string | null
           name: string
+          rubro: string
           slug: string
           status: string
+          tema: string | null
           timezone: string
           updated_at: string
         }
@@ -2492,46 +2651,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      google_calendar_estado: { Args: { p_tenant: string }; Returns: Json }
+      logo_negocio: { Args: { p_slug: string }; Returns: string }
       platform_accounts: { Args: never; Returns: Json }
-      platform_baileys_sessions: { Args: never; Returns: Json }
-      platform_mark_paid: {
-        Args: { p_note?: string; p_period: string; p_tenant: string }
-        Returns: Json
-      }
       platform_auditoria: { Args: never; Returns: Json }
-      cerrar_dia: {
-        Args: {
-          p_cobrar: string[]
-          p_faltaron: string[]
-          p_metodo?: Database["public"]["Enums"]["payment_method"]
-          p_vinieron: string[]
-        }
-        Returns: Json
-      }
-      platform_visitas: { Args: never; Returns: Json }
-      registrar_visita: { Args: { p_ruta: string }; Returns: undefined }
-      logo_negocio: { Args: { p_slug: string }; Returns: string | null }
-      registrar_clic: { Args: { p_boton: string }; Returns: undefined }
-      platform_embudo: { Args: never; Returns: Json }
-      platform_temas: { Args: never; Returns: Json }
-      platform_set_tema: {
-        Args: { p_tenant: string; p_tema: string | null }
-        Returns: Json
-      }
-      clientes_para_recuperar: {
-        Args: { p_tenant: string; p_dias?: number }
-        Returns: {
-          id: string
-          first_name: string
-          last_name: string | null
-          phone_e164: string | null
-          ultima_visita: string
-          ultimo_servicio: string | null
-          visitas: number
-        }[]
-      }
+      platform_baileys_sessions: { Args: never; Returns: Json }
       platform_delete_tenant: {
         Args: { p_confirm: string; p_tenant: string }
+        Returns: Json
+      }
+      platform_deshacer_pago: { Args: { p_pago: string }; Returns: Json }
+      platform_embudo: { Args: never; Returns: Json }
+      platform_mark_paid: {
+        Args: { p_note?: string; p_period: string; p_tenant: string }
         Returns: Json
       }
       platform_nudge: {
@@ -2560,11 +2692,17 @@ export type Database = {
         }
         Returns: Json
       }
+      platform_set_tema: {
+        Args: { p_tema: string; p_tenant: string }
+        Returns: Json
+      }
       platform_suscripciones: { Args: never; Returns: Json }
+      platform_temas: { Args: never; Returns: Json }
       platform_unmark_paid: {
         Args: { p_period: string; p_tenant: string }
         Returns: Json
       }
+      platform_visitas: { Args: never; Returns: Json }
       register_push_subscription: {
         Args: {
           p_auth: string
@@ -2575,6 +2713,8 @@ export type Database = {
         }
         Returns: string
       }
+      registrar_clic: { Args: { p_boton: string }; Returns: undefined }
+      registrar_visita: { Args: { p_ruta: string }; Returns: undefined }
       report_period: { Args: { p_from: string; p_to: string }; Returns: Json }
       rpc_avisos_diagnostico: { Args: never; Returns: Json }
       rpc_claim_due_jobs: {
@@ -2655,6 +2795,42 @@ export type Database = {
       rpc_finish_team_alert: {
         Args: { p_error?: string; p_id: string; p_ok: boolean }
         Returns: undefined
+      }
+      rpc_google_conectar: {
+        Args: {
+          p_calendar_id: string
+          p_email: string
+          p_por: string
+          p_refresh_token: string
+          p_tenant: string
+        }
+        Returns: number
+      }
+      rpc_google_resultado: {
+        Args: {
+          p_appointment: string
+          p_desconectar?: boolean
+          p_error?: string
+          p_ok: boolean
+        }
+        Returns: undefined
+      }
+      rpc_google_tomar: {
+        Args: { p_limit?: number }
+        Returns: {
+          appointment_id: string
+          calendar_id: string
+          cliente: string
+          ends_at: string
+          notes: string
+          refresh_token: string
+          servicios: string
+          starts_at: string
+          status: string
+          telefono: string
+          tenant_id: string
+          time_zone: string
+        }[]
       }
       rpc_handle_inbound: {
         Args: {

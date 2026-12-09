@@ -1,6 +1,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { send, type Job } from "../_shared/channels.ts";
 import { drainTeamAlerts } from "../_shared/alerts.ts";
+import { sincronizarGoogle } from "../_shared/google.ts";
 
 /**
  * El emisor.
@@ -42,6 +43,12 @@ Deno.serve(async (req) => {
   // reserva" enterado media hora después ya no es un aviso, es una noticia.
   const avisos = await drainTeamAlerts(supabase, LOTE);
 
+  // Then the businesses' Google Calendars: quick API calls, no pacing needed.
+  const google = await sincronizarGoogle(supabase, LOTE).catch((e) => ({
+    google: 0,
+    error: e instanceof Error ? e.message : String(e),
+  }));
+
   // Los envoltorios rpc_* viven en `public` porque la API no expone el esquema
   // `app`, y sólo `service_role` los puede ejecutar.
   const { data: claimed, error: claimError } = await supabase.rpc(
@@ -50,12 +57,12 @@ Deno.serve(async (req) => {
   );
 
   if (claimError) {
-    return Response.json({ avisos, error: claimError.message }, { status: 500 });
+    return Response.json({ avisos, google, error: claimError.message }, { status: 500 });
   }
 
   const ids = (claimed ?? []).map((j: { id: string }) => j.id);
   if (ids.length === 0) {
-    return Response.json({ avisos, tomados: 0, enviados: 0, fallados: 0 });
+    return Response.json({ avisos, google, tomados: 0, enviados: 0, fallados: 0 });
   }
 
   const { data: payloads, error: payloadError } = await supabase.rpc(
@@ -102,5 +109,5 @@ Deno.serve(async (req) => {
     if (!job.test_mode) await pausa();
   }
 
-  return Response.json({ avisos, tomados: ids.length, enviados, fallados });
+  return Response.json({ avisos, google, tomados: ids.length, enviados, fallados });
 });

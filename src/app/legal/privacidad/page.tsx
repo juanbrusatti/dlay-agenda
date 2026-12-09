@@ -136,6 +136,50 @@ export default function PrivacidadPage() {
         />
       </Seccion>
 
+      <Seccion titulo="Google Calendar">
+        <Parrafo>
+          Si quien administra un negocio conecta su cuenta de Google, Dlay crea
+          en ella un calendario llamado «Dlay · Turnos» y lo mantiene al día
+          con los turnos de su agenda. Es opcional y se desconecta cuando
+          quiera, desde Ajustes.
+        </Parrafo>
+        <Lista
+          items={[
+            <>
+              <strong className="font-semibold text-ink">A qué accedemos:</strong>{" "}
+              solo a los calendarios que crea Dlay (el permiso
+              «calendar.app.created» de Google) y a la dirección de correo de la
+              cuenta, para mostrar cuál está conectada. No podemos ver, leer ni
+              cambiar ningún otro calendario ni evento de esa cuenta.
+            </>,
+            <>
+              <strong className="font-semibold text-ink">Qué escribimos:</strong>{" "}
+              un evento por turno, con la fecha, la hora, el nombre y el
+              teléfono del cliente, los servicios y la nota del turno, que ya
+              están en Dlay.
+            </>,
+            <>
+              <strong className="font-semibold text-ink">Qué guardamos:</strong>{" "}
+              la autorización que da Google, cifrada, y el identificador de ese
+              calendario. Al desconectar, borramos el calendario «Dlay ·
+              Turnos», revocamos la autorización y la eliminamos.
+            </>,
+            <>
+              <strong className="font-semibold text-ink">Qué no hacemos:</strong>{" "}
+              no vendemos, no compartimos ni usamos estos datos para publicidad,
+              ni para entrenar modelos de inteligencia artificial. Solo se usan
+              para mostrar los turnos en el calendario de quien los conectó.
+            </>,
+          ]}
+        />
+        <Parrafo>
+          El uso y la transferencia de la información recibida de las API de
+          Google cumplen la Política de datos del usuario de los servicios de
+          las API de Google (Google API Services User Data Policy), incluidos
+          los requisitos de uso limitado (Limited Use).
+        </Parrafo>
+      </Seccion>
+
       <Seccion titulo="Con quién los compartimos">
         <Parrafo>
           Sólo con los proveedores que hacen falta para que el servicio

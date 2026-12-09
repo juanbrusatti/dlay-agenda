@@ -38,6 +38,18 @@ const serverSchema = publicSchema.extend({
   BAILEYS_SERVER_URL: z.string().url().optional(),
   /** El secreto compartido con ese servidor. Sin él, no atiende a nadie. */
   BAILEYS_SECRET: z.string().min(16).optional(),
+  /**
+   * The Google Cloud OAuth client that connects a business's Google Calendar.
+   * Optional: without them the system works the same and the Google Calendar
+   * screen says it isn't available yet.
+   */
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  /**
+   * 32 random bytes in base64: encrypts the Google refresh tokens before they
+   * reach the database. The same value goes to the Supabase functions.
+   */
+  GOOGLE_TOKEN_KEY: z.string().optional(),
 });
 
 /**
@@ -85,5 +97,8 @@ export function serverEnv() {
     MERCADOPAGO_ACCESS_TOKEN: process.env.MERCADOPAGO_ACCESS_TOKEN,
     BAILEYS_SERVER_URL: process.env.BAILEYS_SERVER_URL || undefined,
     BAILEYS_SECRET: process.env.BAILEYS_SECRET || undefined,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || undefined,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || undefined,
+    GOOGLE_TOKEN_KEY: process.env.GOOGLE_TOKEN_KEY || undefined,
   });
 }

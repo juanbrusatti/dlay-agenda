@@ -35,6 +35,12 @@ const SECCIONES = [
       "Conectá tu número escaneando un código, como WhatsApp Web, para que los recordatorios salgan también por WhatsApp.",
   },
   {
+    href: "/configuracion/google-calendar",
+    titulo: "Google Calendar",
+    detalle:
+      "Tus turnos también en tu Google Calendar, al lado de tus otras cosas. Se actualizan solos.",
+  },
+  {
     href: "/configuracion/mensajeria",
     titulo: "Envío de mensajes",
     detalle:

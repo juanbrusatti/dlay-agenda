@@ -42,6 +42,11 @@ export type SendResult = {
    * motivo escrito para que alguien lo resuelva.
    */
   permanent?: boolean;
+  /**
+   * The business's WhatsApp isn't connected right now. The reminder waits for
+   * it to come back instead of spending its attempts (see app.finish_job).
+   */
+  esperar?: boolean;
 };
 
 /** Cliente del sistema, sólo para buscar las suscripciones de una persona. */
@@ -116,7 +121,7 @@ export async function send(job: Job): Promise<SendResult> {
       // Ni QR ni Meta: se reintenta en vez de darlo por perdido. Si el negocio
       // vincula el número en la próxima hora, el recordatorio sale igual.
       if (!job.phone_number_id || !job.access_token) {
-        return { ok: false, error: SIN_WHATSAPP, wasTest: false, permanent: false };
+        return { ok: false, error: SIN_WHATSAPP, wasTest: false, permanent: false, esperar: true };
       }
       return await sendWhatsApp(job, ctx, body);
     case "push":
@@ -290,6 +295,8 @@ async function sendWhatsAppQr(job: Job, body: string): Promise<SendResult> {
       // 422 es «ese número no tiene WhatsApp»: reintentar no lo arregla. Un
       // servidor caído o desconectado sí puede volver, así que se reintenta.
       permanent: response.status === 422 || response.status === 400,
+      // 503: the linked number isn't connected on the server right now.
+      esperar: response.status === 503,
     };
   }
 

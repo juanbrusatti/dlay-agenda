@@ -100,6 +100,7 @@ Deno.serve(async (req) => {
       p_error: result.error ?? null,
       p_was_test: result.wasTest,
       p_permanent: result.permanent ?? false,
+      p_esperar: result.esperar ?? false,
     });
 
     if (result.ok) enviados += 1;

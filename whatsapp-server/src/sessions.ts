@@ -58,6 +58,9 @@ const AVISAR_CORTE_MS = 3 * 60_000;
 /** Every how often the server compares the table with what it has open. */
 const REVISAR_MS = 5 * 60_000;
 
+/** How long a replaced session waits to see whether the new server took over. */
+const RELEVO_MS = 20_000;
+
 /** Longest wait between two reconnection attempts. */
 const ESPERA_MAXIMA_MS = 5 * 60_000;
 
@@ -351,6 +354,24 @@ export class Sessions {
         if (code === DisconnectReason.connectionReplaced) {
           // Otra copia del servidor tomó la sesión. Pelear por ella hace que
           // WhatsApp las corte a las dos.
+          //
+          // Almost always it's the new copy of this same server taking over
+          // during an update: it connects a second later. So wait a little
+          // and only report it if nobody took over; otherwise the business
+          // gets a «your WhatsApp disconnected» for nothing (2026-12-07).
+          const corte = Date.now();
+          await new Promise((r) => setTimeout(r, RELEVO_MS));
+          const { data: fila } = await this.supabase
+            .from("baileys_sessions")
+            .select("status, last_connected_at")
+            .eq("tenant_id", tenantId)
+            .maybeSingle();
+          const relevado =
+            fila?.status === "connected" &&
+            fila.last_connected_at &&
+            new Date(fila.last_connected_at as string).getTime() > corte - 5_000;
+          if (relevado) return;
+
           await this.update(tenantId, {
             status: "error",
             error_message: "La sesión se abrió en otro servidor.",
